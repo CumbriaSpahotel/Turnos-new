@@ -9673,12 +9673,13 @@ window.renderDashboard = async () => {
     
     try {
         // Carga rápida inicial en paralelo (turnos hoy, eventos activos, peticiones, empleados y logs recientes)
-        const [eventos, peticiones, empleados, turnosHoy, logs] = await Promise.all([
+        const [eventos, peticiones, empleados, turnosHoy, logs, ausenciasDashboard] = await Promise.all([
             window.TurnosDB.fetchEventos(window.addIsoDays(today, -30), window.addIsoDays(today, 60)),
             window.TurnosDB.fetchPeticiones(),
             window.TurnosDB.getEmpleados(),
             window.TurnosDB.fetchRango(today, today),
-            window.TurnosDB.fetchLogs ? window.TurnosDB.fetchLogs(20).catch(() => []) : Promise.resolve([])
+            window.TurnosDB.fetchLogs ? window.TurnosDB.fetchLogs(20).catch(() => []) : Promise.resolve([]),
+            window.TurnosDB.fetchBajasPermisos({ estadoFiltro: 'all' })
         ]);
 
         const idMap = new Map();
@@ -9757,20 +9758,20 @@ window.renderDashboard = async () => {
             `;
         }
 
+        const finDeAno = `${today.slice(0, 4)}-12-31`;
+        const ausenciasPendientes = (ausenciasDashboard || []).filter(e => {
+            const tipo = String(e.tipo || '').toUpperCase();
+            if (!['BAJA', 'PERM', 'PERMISO', 'IT', 'BAJA_MEDICA', 'FORMACION', 'AUSENCIA', 'OTRO'].includes(tipo)) return false;
+            const estado = String(e.estado || 'activo').toLowerCase();
+            if (!['activo', 'activa', 'pendiente'].includes(estado)) return false;
+            return e.fecha_inicio && e.fecha_inicio <= finDeAno && (e.fecha_fin || e.fecha_inicio) >= today;
+        }).length;
+        if ($('#stat-today-activity')) $('#stat-today-activity').textContent = ausenciasPendientes;
+
         // --- BLOQUE D: ACTIVIDAD / AUDITORÍA ---
         const timeline = $('#dashboard-timeline');
         if (timeline) {
             try {
-                const todayISO = new Date().toISOString().split('T')[0];
-                const bajaTipos = ['BAJA','PERM','PERMISO','IT','BAJA_MEDICA','FORMACION','AUSENCIA','OTRO'];
-                const activeBajas = (eventos || []).filter(e => {
-                    if (!bajaTipos.includes((e.tipo || '').toUpperCase())) return false;
-                    const est = (e.estado || 'activo').toLowerCase();
-                    if (est === 'anulado' || est === 'rechazado') return false;
-                    const fin = e.fecha_fin || e.fecha_inicio;
-                    return e.fecha_inicio <= todayISO && fin >= todayISO;
-                }).length;
-                if ($('#stat-today-activity')) $('#stat-today-activity').textContent = activeBajas;
 
                 if (!logs || logs.length === 0) {
                     timeline.innerHTML = '<div style="padding:40px; text-align:center; opacity:0.5; font-size:0.9rem;"><i class="fas fa-history fa-2x" style="display:block; margin-bottom:12px;"></i>Sin actividad reciente.</div>';

@@ -246,32 +246,31 @@
                 </div>
             </header>
 
-            <div class="dashboard-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:20px; padding:0 30px 30px;"><div class="kpi-card glass" style="padding:20px; border-radius:20px; border:1px solid var(--border); background:var(--surface);">
-                    <label title="Cambios detectados en la base editable local que aún no se han publicado como snapshot." style="display:block; font-size:0.7rem; font-weight:800; color:var(--text-dim); text-transform:uppercase; margin-bottom:10px;">Cambios por publicar</label>
-                    <strong id="stat-pending-publish" style="font-size:1.5rem; font-weight:900; color:var(--text);">0</strong>
-                </div><div class="kpi-card glass" style="padding:20px; border-radius:20px; border:1px solid var(--border); background:var(--surface);">
-                    <label title="Bajas y permisos pendientes o activos desde hoy hasta el 31/12." style="display:block; font-size:0.7rem; font-weight:800; color:var(--text-dim); text-transform:uppercase; margin-bottom:10px;">Bajas / Permisos</label>
-                    <strong id="stat-today-activity" style="font-size:1.5rem; font-weight:900; color:var(--text);">0</strong>
+            <div class="dashboard-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:14px; padding:0 30px 30px;">
+                <div class="kpi-card glass" style="padding:18px 20px; border-radius:16px; border:1px solid var(--border); background:var(--surface);">
+                    <label title="Cambios detectados en la base editable que aún no se han publicado." style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-dim); margin-bottom:8px;">Cambios por publicar</label>
+                    <strong id="stat-pending-publish" style="font-size:1.5rem; font-weight:800; color:var(--text);">0</strong>
                 </div>
-                <div class="kpi-card glass" style="padding:20px; border-radius:20px; border:1px solid var(--border); background:var(--surface);">
-                    <label style="display:block; font-size:0.7rem; font-weight:800; color:var(--text-dim); text-transform:uppercase; margin-bottom:10px;">Cloud Status</label>
-                    <strong id="stat-cloud-status" style="font-size:1.5rem; font-weight:900; color:#10b981;">-</strong>
+                <div class="kpi-card glass" style="padding:18px 20px; border-radius:16px; border:1px solid var(--border); background:var(--surface);">
+                    <label title="Bajas, permisos, formación y otras ausencias pendientes o activas desde hoy hasta el 31 de diciembre." style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-dim); margin-bottom:8px;">Ausencias pendientes y activas</label>
+                    <strong id="stat-today-activity" style="font-size:1.5rem; font-weight:800; color:var(--text);">—</strong>
+                    <span style="display:block; margin-top:4px; font-size:0.68rem; color:var(--text-dim);">Hasta fin de año</span>
                 </div>
-                <div class="kpi-card glass" style="padding:20px; border-radius:20px; border:1px solid var(--border); background:var(--surface);">
-                    <label style="display:block; font-size:0.7rem; font-weight:800; color:var(--text-dim); text-transform:uppercase; margin-bottom:10px;">Última Sincro</label>
-                    <strong id="stat-last-sync" style="font-size:1.2rem; font-weight:800; color:var(--text);">00:00:00</strong>
+                <div class="kpi-card glass" style="padding:18px 20px; border-radius:16px; border:1px solid var(--border); background:var(--surface);">
+                    <label style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-dim); margin-bottom:8px;">Conexión</label>
+                    <strong id="stat-cloud-status" style="font-size:1.25rem; font-weight:800; color:#10b981;">—</strong>
                 </div>
-                <div class="kpi-card glass" style="padding:20px; border-radius:20px; border:1px solid var(--border); background:var(--surface);">
-                    <label title="Fecha de cobertura global minima de publicacion activa." style="display:block; font-size:0.7rem; font-weight:800; color:var(--text-dim); text-transform:uppercase; margin-bottom:10px;">Publicado hasta</label>
-                    <strong id="stat-published-until" style="font-size:1.5rem; font-weight:900; color:var(--text);">0</strong>
+                <div class="kpi-card glass" style="padding:18px 20px; border-radius:16px; border:1px solid var(--border); background:var(--surface);">
+                    <label style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-dim); margin-bottom:8px;">Última sincronización</label>
+                    <strong id="stat-last-sync" style="font-size:1.25rem; font-weight:800; color:var(--text);">—</strong>
                 </div>
-                <div class="kpi-card glass" style="padding:20px; border-radius:20px; border:1px solid var(--border); background:var(--surface);">
-                    <label style="display:block; font-size:0.7rem; font-weight:800; color:var(--text-dim); text-transform:uppercase; margin-bottom:10px;">Integridad Datos</label>
-                    <strong id="stat-integrity-score" style="font-size:1.5rem; font-weight:900; color:var(--text);">0%</strong>
+                <div class="kpi-card glass" style="padding:18px 20px; border-radius:16px; border:1px solid var(--border); background:var(--surface);">
+                    <label title="Fecha de cobertura global mínima de publicación activa." style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-dim); margin-bottom:8px;">Publicado hasta</label>
+                    <strong id="stat-published-until" style="font-size:1.25rem; font-weight:800; color:var(--text);">—</strong>
                 </div>
-                <div class="kpi-card glass" style="padding:20px; border-radius:20px; border:1px solid var(--border); background:var(--surface);">
-                    <label style="display:block; font-size:0.7rem; font-weight:800; color:var(--text-dim); text-transform:uppercase; margin-bottom:10px;">VERSIÓN PANEL</label>
-                    <strong id="stat-panel-version" style="font-size:1.5rem; font-weight:900; color:var(--text);">-</strong>
+                <div class="kpi-card glass" style="padding:18px 20px; border-radius:16px; border:1px solid var(--border); background:var(--surface);">
+                    <label title="Porcentaje de empleados activos con identificador interno." style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-dim); margin-bottom:8px;">Integridad de datos</label>
+                    <strong id="stat-integrity-score" style="font-size:1.5rem; font-weight:800; color:var(--text);">—</strong>
                 </div>
             </div>
 
@@ -823,7 +822,7 @@
     <script src="cambios-module.js?v=14.100"></script>
     <script src="js/reassignment-module.js"></script>
     <script src="js/weekly-vacancy.js?v=14.100"></script>
-    <script src="admin.js?v=14.101"></script>
+    <script src="admin.js?v=14.103"></script>
     <script>
         document.getElementById('sidebar-panel-version').textContent = 'Versión: ' + (window.getAdminPanelVersion?.() || 'no disponible');
     </script>
