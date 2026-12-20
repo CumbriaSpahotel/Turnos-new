@@ -327,6 +327,7 @@
                 <div style="display:flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:3px; background:#10b981; display:inline-block;"></span> Vacaciones</div>
                 <div style="display:flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:3px; background:#ef4444; display:inline-block;"></span> Baja</div>
                 <div style="display:flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:3px; background:#8b5cf6; display:inline-block;"></span> Permiso</div>
+                <div style="display:flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:3px; background:#e2e8f0; border:1px solid #94a3b8; display:inline-block;"></span> O = Otra ausencia</div>
             `;
             shiftGrid.appendChild(legendDiv);
         }
