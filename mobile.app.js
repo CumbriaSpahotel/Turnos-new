@@ -361,6 +361,7 @@
   function getMobileShiftLabel(cell, displayText, visualClass) {
     const raw = String(displayText || "").trim();
     const normalized = raw.toUpperCase();
+    if (String(cell?.code || cell?.type || '').trim().toUpperCase() === 'OTRO') return 'OTRO';
     if (visualClass === "v" || normalized.includes("VAC")) return "V";
 
     const icons = Array.isArray(cell?.icons) ? cell.icons : [];

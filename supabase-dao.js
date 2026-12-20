@@ -1773,8 +1773,13 @@ window.TurnosDB = {
                 const c = cells[fecha];
                 const type = (c.type || "").toUpperCase();
                 const code = (c.code || "").toUpperCase().trim();
+
+                // Algunas publicaciones guardan la incidencia en code y dejan type como NORMAL.
+                if (code === 'OTRO' && (type === 'OTRO' || !type || type === 'NORMAL')) {
+                    hasAnyIncidenceInRow = true;
+                }
                 
-                if (["VAC", "BAJA", "IT", "PERM", "PERMISO", "FORM"].includes(type)) {
+                if (["VAC", "BAJA", "IT", "PERM", "PERMISO", "FORM", "OTRO"].includes(type)) {
                     hasAnyIncidenceInRow = true;
                     // B4 FIX: No aceptamos celdas de incidencia con código vacío o genérico "—"
                     if (!code || code === "—" || code === "" || code === "-") return false;

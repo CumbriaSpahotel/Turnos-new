@@ -28,7 +28,7 @@
     const isCtType = (type) => String(type || '').toUpperCase().includes('CT');
     const isAbsenceType = (type) => {
         const t = String(type || '').toUpperCase();
-        return t.startsWith('VAC') || t.startsWith('BAJA') || t.startsWith('PERM');
+        return t.startsWith('VAC') || t.startsWith('BAJA') || t.startsWith('PERM') || t === 'OTRO';
     };
 
     const isEmptyShift = (cell) => {
@@ -84,6 +84,7 @@
         if (text.startsWith('vac') || text.includes('vacaciones')) return 'v';
         if (text.startsWith('baja') || text.includes('baja')) return 'b';
         if (text.startsWith('perm') || text.includes('permiso')) return 'perm';
+        if (text === 'otro' || text === 'otra ausencia') return 'otro';
 
         // 1.5 Turnos dobles / compuestos (ej. M/N, Mañana + Noche)
         if (
