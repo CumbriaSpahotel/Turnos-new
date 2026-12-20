@@ -8209,6 +8209,7 @@ window.publishToSupabase = async () => {
         // Limpiar caché del status global para que el dashboard re-consulte Supabase con los nuevos snapshots
         window.__lastGlobalStatus = null;
         
+        if (window.__publishBannerState) { window.__publishBannerState.successAt = new Date().toISOString(); window.__publishBannerState.errors = []; }
         alert('Publicación completada con éxito.');
         document.getElementById('publishPreviewModal')?.classList.remove('open');
         
@@ -9123,7 +9124,26 @@ window.getGlobalPendingPublicationStatus = async function() {
         pendingEvents: [],
         outdatedSnapshots: [],
         byHotelWeek: [],
-        globalPublishedUntil: null
+        globalPublishedUntil: null,
+        lastChangeAt: null
+    };
+    // Fecha/hora del cambio mas reciente pendiente de publicar (para el aviso del panel)
+    const latestOf = (items, fields) => {
+        let max = null;
+        (items || []).forEach(it => {
+            for (const f of fields) {
+                const v = it && it[f];
+                if (!v) continue;
+                const t = new Date(v).getTime();
+                if (!isNaN(t) && (max === null || t > max)) max = t;
+                break;
+            }
+        });
+        return max === null ? null : new Date(max).toISOString();
+    };
+    const trackLast = (iso) => {
+        if (iso && (!result.lastChangeAt || iso > result.lastChangeAt)) result.lastChangeAt = iso;
+        return iso;
     };
     try {
         const today = window.isoDate ? window.isoDate(new Date()) : new Date().toISOString().split('T')[0];
@@ -9256,7 +9276,8 @@ window.getGlobalPendingPublicationStatus = async function() {
                 result.byHotelWeek.push({
                     hotel: group.hotel, weekStart: group.weekStart,
                     snapshotExists: false, pendingCount: group.events.length,
-                    isOutdated: false, eventIds: group.events.map(e => e.id)
+                    isOutdated: false, eventIds: group.events.map(e => e.id),
+                    lastChangeAt: trackLast(latestOf(group.events, ['updated_at', 'created_at']))
                 });
                 continue;
             }
@@ -9289,6 +9310,7 @@ window.getGlobalPendingPublicationStatus = async function() {
                 }
 
                 if (hasRealDiff) {
+                    const _evLast = trackLast(latestOf(newerEvts, ['updated_at', 'created_at']));
                     result.totalPendingChanges += 1;
                     result.totalOutdatedSnapshots++;
                     result.pendingEvents.push(...newerEvts);
@@ -9296,13 +9318,15 @@ window.getGlobalPendingPublicationStatus = async function() {
                         hotel: group.hotel, weekStart: group.weekStart,
                         snapshotId: snap.id, snapshotDate: snap.created_at,
                         pendingCount: newerEvts.length,
-                        eventIds: newerEvts.map(e => e.id)
+                        eventIds: newerEvts.map(e => e.id),
+                        lastChangeAt: _evLast
                     });
                     result.byHotelWeek.push({
                         hotel: group.hotel, weekStart: group.weekStart,
                         snapshotExists: true, snapshotDate: snap.created_at,
                         pendingCount: newerEvts.length, isOutdated: true,
-                        eventIds: newerEvts.map(e => e.id)
+                        eventIds: newerEvts.map(e => e.id),
+                        lastChangeAt: _evLast
                     });
                 }
             }
@@ -9339,7 +9363,8 @@ window.getGlobalPendingPublicationStatus = async function() {
                     result.byHotelWeek.push({
                         hotel: group.hotel, weekStart: group.weekStart,
                         snapshotExists: false, pendingCount: group.count,
-                        isOutdated: false, source: 'turnos_sin_snapshot'
+                        isOutdated: false, source: 'turnos_sin_snapshot',
+                        lastChangeAt: trackLast(latestOf(group.turnos, ['updated_at']))
                     });
                 } else if (!grouped.has(key)) {
                     const snapDate = new Date(snap.created_at);
@@ -9348,19 +9373,22 @@ window.getGlobalPendingPublicationStatus = async function() {
                         return d && (new Date(d).getTime() - snapDate.getTime() > 5000);
                     });
                     if (newerTurnos.length > 0) {
+                        const _tLast = trackLast(latestOf(newerTurnos, ['updated_at']));
                         result.totalPendingChanges += 1;
                         result.totalOutdatedSnapshots++;
                         result.outdatedSnapshots.push({
                             hotel: group.hotel, weekStart: group.weekStart,
                             snapshotId: snap.id, snapshotDate: snap.created_at,
                             pendingCount: newerTurnos.length,
-                            source: 'turnos_actualizados'
+                            source: 'turnos_actualizados',
+                            lastChangeAt: _tLast
                         });
                         result.byHotelWeek.push({
                             hotel: group.hotel, weekStart: group.weekStart,
                             snapshotExists: true, snapshotDate: snap.created_at,
                             pendingCount: newerTurnos.length, isOutdated: true,
-                            source: 'turnos_actualizados'
+                            source: 'turnos_actualizados',
+                            lastChangeAt: _tLast
                         });
                     }
                 }
@@ -9993,6 +10021,19 @@ window.renderDashboard = async () => {
                     if (statEl.parentElement) statEl.parentElement.title = pendingTooltip;
                 }
 
+                // Franja de aviso de cambios pendientes de publicar
+                if (window.renderPublishStatusBanner) {
+                    const _lastCandidates = [...outdatedInWindow, ...unpublishedInWindow]
+                        .map(x => x.lastChangeAt).filter(Boolean).sort();
+                    window.renderPublishStatusBanner({
+                        count: _finalCount,
+                        details: pendingDetails,
+                        lastChangeAt: _lastCandidates.length ? _lastCandidates[_lastCandidates.length - 1] : null,
+                        localExcelChanges,
+                        publishedUntil: globalStatus ? globalStatus.globalPublishedUntil : null
+                    });
+                }
+
                 if ($('#stat-published-until')) {
                     const pubDate = globalStatus ? globalStatus.globalPublishedUntil : null;
                     let formattedPub = 'Sin cobertura';
@@ -10030,6 +10071,210 @@ window.renderDashboard = async () => {
             context: 'renderDashboard',
             timestamp: new Date().toISOString()
         });
+    }
+};
+
+
+// --- AVISO DE CAMBIOS PENDIENTES DE PUBLICAR (franja bajo los indicadores) ---
+// El aviso naranja solo desaparece cuando una comprobacion posterior a la publicacion
+// confirma 0 cambios pendientes. Pulsar el boton o iniciar la sincronizacion no lo oculta.
+window.__publishBannerState = window.__publishBannerState || { inProgress: false, progress: '', errors: [], lastData: null, successAt: null };
+
+window.renderPublishStatusBanner = (data) => {
+    const host = document.getElementById('publish-status-banner');
+    if (!host) return;
+    const st = window.__publishBannerState;
+    if (data) st.lastData = data;
+    const d = st.lastData || { count: 0, details: [] };
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtDateTime = (iso) => {
+        if (!iso) return null;
+        const dt = new Date(iso);
+        if (isNaN(dt.getTime())) return null;
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(dt.getDate())}/${p(dt.getMonth() + 1)}/${dt.getFullYear()} ${p(dt.getHours())}:${p(dt.getMinutes())}`;
+    };
+
+    const showPending = st.inProgress || (d.count || 0) > 0 || st.errors.length > 0;
+    host.style.display = 'block';
+
+    if (!showPending) {
+        const when = st.successAt ? ` · Publicado a las ${fmtDateTime(st.successAt).slice(11)}` : '';
+        host.innerHTML = `
+            <div role="status" style="display:flex; align-items:center; gap:12px; padding:12px 18px; border-radius:14px; background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; font-weight:700; font-size:0.9rem;">
+                <span style="font-size:1.1rem;">✅</span>
+                <span>Todos los cambios están publicados${esc(when)}</span>
+            </div>`;
+        return;
+    }
+
+    const lastTxt = fmtDateTime(d.lastChangeAt);
+    const detailList = (d.details || []).slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')
+        + ((d.details || []).length > 6 ? `<li>… y ${(d.details.length - 6)} más</li>` : '');
+    const errorsHtml = st.errors.length
+        ? `<div style="margin-top:10px; padding:10px 12px; border-radius:10px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-size:0.8rem;">
+               <strong>No se ha podido completar la publicación:</strong>
+               <ul style="margin:6px 0 0; padding-left:18px;">${st.errors.slice(0, 6).map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+           </div>`
+        : '';
+    const btnLabel = st.inProgress ? `⏳ Publicando… ${esc(st.progress)}` : 'ACTUALIZAR AHORA';
+
+    host.innerHTML = `
+        <div role="alert" style="padding:16px 20px; border-radius:14px; background:#fff7ed; border:2px solid #f97316; border-left:8px solid #ea580c; box-shadow:0 4px 14px rgba(234,88,12,0.15);">
+            <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:260px;">
+                    <div style="font-size:1rem; font-weight:900; color:#c2410c; letter-spacing:0.02em;">🟠 HAY CAMBIOS PENDIENTES DE PUBLICAR</div>
+                    <div style="margin-top:6px; display:flex; gap:18px; flex-wrap:wrap; font-size:0.85rem; color:#7c2d12;">
+                        <span><strong>${esc(d.count || 0)}</strong> cambio(s) pendiente(s)</span>
+                        <span>Último cambio: <strong>${esc(lastTxt || 'sin fecha registrada')}</strong></span>
+                    </div>
+                    <div style="margin-top:6px; font-size:0.8rem; color:#9a3412;">La información publicada (vista pública de empleados) todavía no está actualizada.</div>
+                    ${detailList ? `<details style="margin-top:6px; font-size:0.78rem; color:#9a3412;"><summary style="cursor:pointer;">Ver detalle</summary><ul style="margin:6px 0 0; padding-left:18px;">${detailList}</ul></details>` : ''}
+                </div>
+                <button id="btnPublishAllPending" type="button" onclick="window.publishAllPendingChanges()" ${st.inProgress ? 'disabled' : ''}
+                    style="padding:12px 22px; border:none; border-radius:12px; background:${st.inProgress ? '#fdba74' : '#ea580c'}; color:#fff; font-weight:900; font-size:0.9rem; cursor:${st.inProgress ? 'wait' : 'pointer'}; white-space:nowrap;">
+                    ${btnLabel}
+                </button>
+            </div>
+            ${errorsHtml}
+        </div>`;
+};
+
+window.publishAllPendingChanges = async () => {
+    const st = window.__publishBannerState;
+    if (st.inProgress) return;
+    st.inProgress = true;
+    st.errors = [];
+    st.successAt = null;
+    st.progress = 'preparando';
+    window.renderPublishStatusBanner();
+
+    const today = window.isoDate(new Date());
+    const windowEnd = (() => {
+        const dt = new Date(`${today}T12:00:00`);
+        const day = dt.getDate();
+        dt.setDate(1); dt.setMonth(dt.getMonth() + 6);
+        dt.setDate(Math.min(day, new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate()));
+        return window.isoDate(dt);
+    })();
+    const inWindow = (ws) => {
+        if (!ws) return false;
+        const w = String(ws).slice(0, 10);
+        return window.addIsoDays(w, 6) >= today && w <= windowEnd;
+    };
+    const fetchPendingTargets = async () => {
+        window.__lastGlobalStatus = null;
+        const status = await window.getGlobalPendingPublicationStatus();
+        const map = new Map();
+        [...(status.byHotelWeek || []), ...(status.outdatedSnapshots || [])]
+            .filter(b => inWindow(b.weekStart))
+            .forEach(b => map.set(`${b.hotel}::${b.weekStart}`, { hotel: b.hotel, weekStart: b.weekStart }));
+        return Array.from(map.values()).sort((a, b) => a.weekStart.localeCompare(b.weekStart) || a.hotel.localeCompare(b.hotel));
+    };
+
+    try {
+        // 1. Filas editadas en Excel local sin guardar: se sincronizan igual que en la publicacion semanal
+        const changes = window.getExcelDiff ? window.getExcelDiff() : [];
+        if (changes.length > 0) {
+            st.progress = 'guardando Excel';
+            window.renderPublishStatusBanner();
+            const validationErrors = window.validatePublishChanges ? window.validatePublishChanges(changes) : [];
+            if (validationErrors.length > 0) {
+                st.errors = validationErrors;
+                return;
+            }
+            const flatData = [];
+            changes.forEach(c => {
+                const dates = window.getFechasSemana(c.weekStart);
+                dates.forEach((f, i) => {
+                    if (c.row.values[i] !== c.orig.values[i]) {
+                        flatData.push({ empleado_id: c.displayName, fecha: f, turno: c.row.values[i] || '', tipo: 'NORMAL', hotel_id: c.hotel });
+                    }
+                });
+            });
+            if (flatData.length > 0) {
+                await window.TurnosDB.bulkUpsert(flatData);
+                await window.TurnosDB.insertLog({
+                    cambios_totales: flatData.length,
+                    empleados_afectados: new Set(changes.map(c => c.displayName)).size,
+                    estado: 'ok'
+                });
+            }
+            if (window.cloneExcelRows && window._adminExcelEditableRows) {
+                window._adminExcelBaseOriginalRows = window.cloneExcelRows(window._adminExcelEditableRows);
+            }
+        }
+
+        // 2. Semanas/hotel pendientes (misma ventana que el contador: hoy + 6 meses)
+        st.progress = 'analizando';
+        window.renderPublishStatusBanner();
+        const targets = await fetchPendingTargets();
+
+        // 3. Publicar cada semana con las mismas validaciones bloqueantes que la Vista Previa
+        let done = 0;
+        for (const t of targets) {
+            done++;
+            st.progress = `${done}/${targets.length}`;
+            window.renderPublishStatusBanner();
+            const label = `${t.hotel} (sem. ${t.weekStart})`;
+            try {
+                if (window.invalidatePreviewSnapshotCache) window.invalidatePreviewSnapshotCache('publish_all_pending');
+                const snapshots = await window.buildPublicationSnapshotPreview(t.weekStart, t.hotel);
+                if (!snapshots || snapshots.length === 0) {
+                    st.errors.push(`${label}: no hay datos para publicar.`);
+                    continue;
+                }
+                const validation = await window.validatePublicationSnapshot(snapshots);
+                if (!validation || !validation.ok) {
+                    st.errors.push(`${label}: ${(validation?.errors || ['validación fallida']).join(' | ')}`);
+                    continue;
+                }
+                const pending = await window.hasPendingPublicationChanges({
+                    weekStart: t.weekStart,
+                    weekEnd: window.addIsoDays(t.weekStart, 6),
+                    hotels: snapshots.map(s => s.hotel_nombre || s.hotel_id),
+                    snapshots
+                });
+                if (!pending || !pending.hasChanges) continue;
+                for (const snap of snapshots) {
+                    await window.TurnosDB.publishCuadranteSnapshot({
+                        semanaInicio: snap.week_start,
+                        semanaFin: snap.week_end,
+                        hotel: snap.hotel_id,
+                        snapshot: snap,
+                        resumen: { emps: snap.rows.length },
+                        usuario: 'ADMIN'
+                    });
+                }
+            } catch (e) {
+                st.errors.push(`${label}: ${e.message || e}`);
+            }
+        }
+
+        // 4. Verificacion final: solo se confirma si ya no queda nada pendiente
+        st.progress = 'verificando';
+        window.renderPublishStatusBanner();
+        if (window.invalidatePreviewSnapshotCache) window.invalidatePreviewSnapshotCache('publish_all_completed');
+        await new Promise(r => setTimeout(r, 900));
+        const remaining = await fetchPendingTargets();
+        const localLeft = window.getExcelDiff ? window.getExcelDiff().length : 0;
+        if (remaining.length === 0 && localLeft === 0 && st.errors.length === 0) {
+            st.successAt = new Date().toISOString();
+            st.lastData = { count: 0, details: [], lastChangeAt: null };
+        } else if (st.errors.length === 0) {
+            st.errors.push(`Siguen quedando ${remaining.length + localLeft} cambio(s) pendientes tras publicar. Revisa la Vista Previa.`);
+        }
+    } catch (err) {
+        console.error('[PUBLISH_ALL_PENDING] Error:', err);
+        st.errors.push(err.message || String(err));
+    } finally {
+        st.inProgress = false;
+        st.progress = '';
+        window.__lastGlobalStatus = null;
+        window.renderPublishStatusBanner();
+        if (window.renderExcelView) { try { window.renderExcelView(); } catch (_) {} }
+        window._lastDashboardRender = 0;
+        window.renderDashboard();
     }
 };
 

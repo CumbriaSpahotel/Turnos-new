@@ -1,7 +1,7 @@
 # 📋 Registro de Versiones del Sistema (Turnos Web)
 
-**Versión Global Actual:** `v14.100`  
-**Última Actualización:** 2026-11-19  
+**Versión Global Actual:** `v14.107`  
+**Última Actualización:** 2026-12-20  
 
 ---
 
@@ -21,6 +21,7 @@
 
 | Versión | Fecha | Módulos / Archivos Modificados | Descripción del Cambio |
 | :---: | :---: | :--- | :--- |
+| **`v14.107`** | 2026-12-20 | `admin.html`, `admin.js` | Franja de aviso de cambios pendientes de publicar con boton ACTUALIZAR AHORA y confirmacion verde |
 | **`v14.100`** | 2026-11-19 | `admin.js` | Cache de modelo de ficha de empleado para cambio instantaneo de pestanas |
 | **`v14.99`** | 2026-11-19 | `admin.html`, `admin.js`, `index.html`, `live.mobile.html` | Optimizacion de apertura de ficha de personal con cache y consultas paralelas |
 | **`v14.98`** | 2026-11-19 | `admin.js` | Correccion de caracteres mal codificados en botones y mensajes de admin.js |
