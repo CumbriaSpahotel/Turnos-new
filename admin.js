@@ -9741,8 +9741,21 @@ window.renderDashboard = async () => {
         if ($('#stat-last-sync')) $('#stat-last-sync').textContent = new Date().toLocaleTimeString();
         const localExcelChanges = changes.length;
         if ($('#stat-pending-publish')) {
-            $('#stat-pending-publish').textContent = localExcelChanges;
-            $('#stat-pending-publish').style.color = localExcelChanges > 0 ? '#ef4444' : 'inherit';
+            const _bs = window.__publishBannerState;
+            const _known = _bs && _bs.lastData && typeof _bs.lastData.count === 'number';
+            const _el = $('#stat-pending-publish');
+            if (_known) {
+                // Mantener el ultimo valor confirmado mientras se vuelve a comprobar
+                _el.textContent = _bs.lastData.count;
+                _el.style.color = _bs.lastData.count > 0 ? '#ef4444' : 'inherit';
+            } else {
+                _el.innerHTML = '<span style="font-size:0.95rem; font-weight:700; color:var(--text-dim);"><i class="fas fa-circle-notch fa-spin" style="margin-right:6px;"></i>Comprobando…</span>';
+                _el.style.color = 'inherit';
+            }
+        }
+        if (window.renderPublishStatusBanner) {
+            window.__publishBannerState.checking = true;
+            window.renderPublishStatusBanner();
         }
         if (localExcelChanges > 0) {
             allRisks.push({
@@ -10023,6 +10036,7 @@ window.renderDashboard = async () => {
 
                 // Franja de aviso de cambios pendientes de publicar
                 if (window.renderPublishStatusBanner) {
+                    window.__publishBannerState.checking = false;
                     const _lastCandidates = [...outdatedInWindow, ...unpublishedInWindow]
                         .map(x => x.lastChangeAt).filter(Boolean).sort();
                     window.renderPublishStatusBanner({
@@ -10061,6 +10075,11 @@ window.renderDashboard = async () => {
                 }
             } catch (bgErr) {
                 console.warn('[Dashboard Background Analysis Error]', bgErr);
+                if (window.__publishBannerState) {
+                    window.__publishBannerState.checking = false;
+                    window.__publishBannerState.checkFailed = true;
+                    if (window.renderPublishStatusBanner) window.renderPublishStatusBanner();
+                }
             }
         })();
 
@@ -10095,15 +10114,37 @@ window.renderPublishStatusBanner = (data) => {
         return `${p(dt.getDate())}/${p(dt.getMonth() + 1)}/${dt.getFullYear()} ${p(dt.getHours())}:${p(dt.getMinutes())}`;
     };
 
-    const showPending = st.inProgress || (d.count || 0) > 0 || st.errors.length > 0;
     host.style.display = 'block';
+
+    // Primera comprobacion aun sin resultado: franja neutra de busqueda
+    if (st.checking && !st.lastData && !st.inProgress) {
+        host.innerHTML = `
+            <div role="status" style="display:flex; align-items:center; gap:12px; padding:14px 18px; border-radius:14px; background:#f1f5f9; border:1px dashed #94a3b8; color:#334155; font-weight:700; font-size:0.9rem;">
+                <i class="fas fa-circle-notch fa-spin" style="color:#64748b;"></i>
+                <span>Comprobando si hay cambios pendientes de publicar…</span>
+                <span style="font-weight:500; font-size:0.78rem; color:#64748b;">Revisando semanas y snapshots de ambos hoteles</span>
+            </div>`;
+        return;
+    }
+    if (!st.lastData && st.checkFailed && !st.inProgress) {
+        host.innerHTML = `
+            <div role="alert" style="padding:12px 18px; border-radius:14px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-weight:700; font-size:0.85rem;">
+                ⚠️ No se ha podido comprobar si hay cambios pendientes de publicar. Recarga el panel para reintentarlo.
+            </div>`;
+        return;
+    }
+    const recheckTag = (st.checking && !st.inProgress)
+        ? '<span style="margin-left:10px; font-size:0.72rem; font-weight:600; opacity:0.75;"><i class="fas fa-circle-notch fa-spin"></i> comprobando…</span>'
+        : '';
+
+    const showPending = st.inProgress || (d.count || 0) > 0 || st.errors.length > 0;
 
     if (!showPending) {
         const when = st.successAt ? ` · Publicado a las ${fmtDateTime(st.successAt).slice(11)}` : '';
         host.innerHTML = `
             <div role="status" style="display:flex; align-items:center; gap:12px; padding:12px 18px; border-radius:14px; background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; font-weight:700; font-size:0.9rem;">
                 <span style="font-size:1.1rem;">✅</span>
-                <span>Todos los cambios están publicados${esc(when)}</span>
+                <span>Todos los cambios están publicados${esc(when)}</span>${recheckTag}
             </div>`;
         return;
     }
@@ -10123,7 +10164,7 @@ window.renderPublishStatusBanner = (data) => {
         <div role="alert" style="padding:16px 20px; border-radius:14px; background:#fff7ed; border:2px solid #f97316; border-left:8px solid #ea580c; box-shadow:0 4px 14px rgba(234,88,12,0.15);">
             <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
                 <div style="flex:1; min-width:260px;">
-                    <div style="font-size:1rem; font-weight:900; color:#c2410c; letter-spacing:0.02em;">🟠 HAY CAMBIOS PENDIENTES DE PUBLICAR</div>
+                    <div style="font-size:1rem; font-weight:900; color:#c2410c; letter-spacing:0.02em;">🟠 HAY CAMBIOS PENDIENTES DE PUBLICAR${recheckTag}</div>
                     <div style="margin-top:6px; display:flex; gap:18px; flex-wrap:wrap; font-size:0.85rem; color:#7c2d12;">
                         <span><strong>${esc(d.count || 0)}</strong> cambio(s) pendiente(s)</span>
                         <span>Último cambio: <strong>${esc(lastTxt || 'sin fecha registrada')}</strong></span>
