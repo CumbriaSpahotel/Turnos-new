@@ -361,7 +361,7 @@
   function getMobileShiftLabel(cell, displayText, visualClass) {
     const raw = String(displayText || "").trim();
     const normalized = raw.toUpperCase();
-    if (String(cell?.code || cell?.type || '').trim().toUpperCase() === 'OTRO') return 'OTRO';
+    if ([cell?.code, cell?.type].some(value => String(value || '').trim().toUpperCase() === 'OTRO')) return '<span class="other-absence-indicator" aria-label="Otra ausencia">O</span>';
     if (visualClass === "v" || normalized.includes("VAC")) return "V";
 
     const icons = Array.isArray(cell?.icons) ? cell.icons : [];
@@ -421,6 +421,7 @@
   }
 
   function getMobileShiftTokenFromCell(cell, displayText, visualClass) {
+    if ([cell?.code, cell?.type].some(value => String(value || '').trim().toUpperCase() === 'OTRO')) return 'otro';
     const rawCode = String(cell?.code || cell?.turno || cell?.turnoFinal || cell?.label || "").trim();
     const canonical = window.normalizeShiftValue ? window.normalizeShiftValue(rawCode) : rawCode.toUpperCase();
     if (canonical === "TP" || canonical === "P") return "p";
@@ -613,12 +614,12 @@
                                     const tpHorario = getMobileShiftTime(day, display);
                                     labelContent = `<span class="tp-mobile-main">TP</span><span class="tp-mobile-time">${escapeHtml(tpHorario)}</span>`;
                                 }
-                                if (display.icons && display.icons.includes('\u{1F4CC}') && !labelContent.includes('\u{1F4CC}')) {
+                                if (shiftToken !== 'otro' && display.icons && display.icons.includes('\u{1F4CC}') && !labelContent.includes('\u{1F4CC}')) {
                                     labelContent += ' <span class="pin-mobile">\u{1F4CC}</span>';
                                 }
                                 // V12.6 FIX: Añadir ↺ si getPublicCellDisplay detectó un cambio de turno
                                 // getMobileShiftLabel solo lee day.icons (snapshot), pero 🔄 se genera en runtime
-                                if (display.icons && display.icons.includes('\u{1F504}') && !labelContent.includes('\u{1F4CC}') && !labelContent.includes('↺') && !labelContent.includes('\u{1F504}')) {
+                                if (shiftToken !== 'otro' && display.icons && display.icons.includes('\u{1F504}') && !labelContent.includes('\u{1F4CC}') && !labelContent.includes('↺') && !labelContent.includes('\u{1F504}')) {
                                     labelContent += ' <span class="change-indicator-bottom" aria-label="Cambio de turno">↺</span>';
                                 }
 

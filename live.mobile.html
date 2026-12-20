@@ -910,6 +910,11 @@
     .b { background: linear-gradient(180deg, #f87171, #dc2626) !important; color: #ffffff !important; border: 1px dashed rgba(255,255,255,0.46) !important; }
     .mn, .badge-shift[data-shift="mn"] { background: linear-gradient(180deg, #f59e0b, #d97706) !important; color: #ffffff !important; font-size: 0.78rem !important; font-weight: 800 !important; box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25) !important; }
 
+    .badge-shift[data-shift="otro"] { background: #e2e8f0; color: #334155; }
+    .other-absence-indicator { display: inline-block; animation: other-absence-blink 1.2s ease-in-out infinite; }
+    @keyframes other-absence-blink { 50% { opacity: 0.2; } }
+    @media (prefers-reduced-motion: reduce) { .other-absence-indicator { animation: none; } }
+
     .badge-shift[data-shift="v"] {
       font-size: 1rem !important;
       line-height: 1 !important;
@@ -1610,7 +1615,7 @@
   <script src="turnos-engine.js?v=14.100"></script>
   <script src="excel-loader.js?v=14.100"></script>
   <script src="plantilla_mobile_adapter.js?v=14.100"></script>
-  <script src="mobile.app.js?v=14.102"></script>
+  <script src="mobile.app.js?v=14.104"></script>
 
   <script>
     if (window.location.protocol === 'file:') {
