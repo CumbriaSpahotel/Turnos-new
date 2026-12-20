@@ -794,7 +794,7 @@ window.TurnosDB = {
     // ──────────────────────────────────────────────────────────────────────
     async fetchBajasPermisos({ hotel = null, empleado = null, estadoFiltro = 'activos', fechaInicio = null, fechaFin = null } = {}) {
         const client = window.supabase;
-        const TIPOS_BAJA = ['BAJA', 'PERM', 'PERMISO']; // unificado: acepta ambas variantes
+        const TIPOS_BAJA = ['BAJA', 'PERM', 'PERMISO', 'IT', 'BAJA_MEDICA', 'FORMACION', 'AUSENCIA', 'OTRO'];
         const ESTADO_ANULADO = /^(anulad|rechazad|cancelad)/i;
 
         try {
