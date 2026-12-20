@@ -5013,7 +5013,7 @@ window.createPuestosPreviewModel = ({
     const yaAsignadasSust = new Set();
     eventosCalculados.forEach(ev => {
         const tipo = window.normalizeTipo(ev.tipo);
-        if (!['VAC', 'BAJA', 'PERM', 'PERMISO', 'FORMACION'].includes(tipo)) return;
+        if (!['VAC', 'BAJA', 'PERM', 'PERMISO', 'FORMACION'].includes(tipo) && !window.isOtraAusencia?.(ev)) return;
         
         // Obtener sustituto
         let sRaw = ev.empleado_destino_id || ev.sustituto_id || ev.sustituto || ev.payload?.sustituto_id || ev.payload?.sustituto || ev.participante_b || ev.destino_id;
@@ -5063,7 +5063,7 @@ window.createPuestosPreviewModel = ({
 
     eventosCalculados.forEach(ev => {
         const tipo = window.normalizeTipo(ev.tipo);
-        if (!['VAC', 'BAJA', 'PERM', 'PERMISO', 'FORMACION', 'BAJA_EMPRESA'].includes(tipo)) return;
+        if (!['VAC', 'BAJA', 'PERM', 'PERMISO', 'FORMACION', 'BAJA_EMPRESA'].includes(tipo) && !window.isOtraAusencia?.(ev)) return;
         if (window.normalizeEstado(ev.estado) === 'anulado') return;
         if (window.eventoPerteneceAHotel && !window.eventoPerteneceAHotel(ev, hotel)) return;
 
@@ -5274,7 +5274,7 @@ window.createPuestosPreviewModel = ({
 
         eventosCalculados.forEach(ev => {
             const tipo = window.normalizeTipo(ev.tipo);
-            if (!['VAC', 'BAJA', 'PERM', 'PERMISO', 'FORMACION', 'BAJA_EMPRESA'].includes(tipo)) return;
+            if (!['VAC', 'BAJA', 'PERM', 'PERMISO', 'FORMACION', 'BAJA_EMPRESA'].includes(tipo) && !window.isOtraAusencia?.(ev)) return;
             if (window.normalizeEstado(ev.estado) === 'anulado') return;
             if (window.eventoPerteneceAHotel && !window.eventoPerteneceAHotel(ev, hotel)) return;
 
@@ -6354,7 +6354,7 @@ window.renderPreview = async () => {
                             const evEnd = window.normalizeDate ? window.normalizeDate(ev.fecha_fin || ev.fecha_inicio) : (ev.fecha_fin || ev.fecha_inicio || '');
                             if (!(evStart <= endISO && evEnd >= startISO)) return false;
                             const t = window.normalizeTipo ? window.normalizeTipo(ev.tipo) : String(ev.tipo || '').toUpperCase();
-                            if (!['VAC', 'BAJA', 'PERM', 'PERMISO', 'FORMACION'].includes(t)) return false;
+                            if (!['VAC', 'BAJA', 'PERM', 'PERMISO', 'FORMACION'].includes(t) && !window.isOtraAusencia?.(ev)) return false;
                             const tId = window.normalizeId ? window.normalizeId(ev.empleado_id || ev.titular_id) : String(ev.empleado_id || '').toLowerCase();
                             return tId === normEmp;
                         });
@@ -8319,7 +8319,7 @@ window.buildPublicationSnapshotPreview = async (weekStart, hotelName = 'all') =>
                             const evEnd = window.normalizeDate ? window.normalizeDate(ev.fecha_fin || ev.fecha_inicio) : (ev.fecha_fin || ev.fecha_inicio || '');
                             if (!(evStart <= weekEnd && evEnd >= weekStart)) return false;
                             const t = window.normalizeTipo ? window.normalizeTipo(ev.tipo) : String(ev.tipo || '').toUpperCase();
-                            if (!['VAC', 'BAJA', 'PERM', 'PERMISO', 'FORMACION'].includes(t)) return false;
+                            if (!['VAC', 'BAJA', 'PERM', 'PERMISO', 'FORMACION'].includes(t) && !window.isOtraAusencia?.(ev)) return false;
                             const tId = window.normalizeId ? window.normalizeId(ev.empleado_id || ev.titular_id) : String(ev.empleado_id || '').toLowerCase();
                             return tId === normEmp;
                         });

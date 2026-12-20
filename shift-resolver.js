@@ -533,7 +533,7 @@ tipo=${normalized.tipo}`);
             window.normalizeEstado(e.estado) !== 'anulado' &&
             window.eventoAplicaEnFecha(e, date) &&
             window.isTitularOfAbsence(e, normId, context) &&
-            ['VAC', 'BAJA', 'PERMISO', 'PERM', 'FORMACION', 'IT', 'SUSTITUCION', 'COBERTURA'].includes(window.normalizeTipo(e.tipo)) &&
+            (['VAC', 'BAJA', 'PERMISO', 'PERM', 'FORMACION', 'IT', 'SUSTITUCION', 'COBERTURA'].includes(window.normalizeTipo(e.tipo)) || window.isOtraAusencia(e)) &&
             (window.getEventDestinationRaw(e))
         );
         if (ev) {
@@ -544,6 +544,8 @@ tipo=${normalized.tipo}`);
         }
         return normId;
     };
+
+    window.isOtraAusencia = ev => window.normalizeTipo(ev?.tipo) === 'OTRO' && ev?.payload?.tipo_modulo === 'bajas_permisos';
 
     const PRIORITY_RANK = {
         INTERRUPCION_VAC: 0,
@@ -685,7 +687,7 @@ tipo=${normalized.tipo}`);
                 });
             }
 
-            if (['VAC', 'BAJA', 'PERMISO', 'PERM', 'FORMACION', 'FORM'].includes(tipo) && window.isTitularOfAbsence(ev, empId, context)) {
+            if ((['VAC', 'BAJA', 'PERMISO', 'PERM', 'FORMACION', 'FORM'].includes(tipo) || window.isOtraAusencia(ev)) && window.isTitularOfAbsence(ev, empId, context)) {
                 result.incidencia = tipo;
                 result.turno = null;
                 result.origen = tipo;
@@ -696,7 +698,7 @@ tipo=${normalized.tipo}`);
                 break;
             }
 
-            if (['VAC', 'BAJA', 'PERMISO', 'PERM', 'SUSTITUCION', 'COBERTURA'].includes(tipo) && !window.isTitularOfAbsence(ev, empId, context)) {
+            if ((['VAC', 'BAJA', 'PERMISO', 'PERM', 'SUSTITUCION', 'COBERTURA'].includes(tipo) || window.isOtraAusencia(ev)) && !window.isTitularOfAbsence(ev, empId, context)) {
                 const tId = window.normalizeId(window.getEventOriginRaw(ev));
                 result.sustituyeA = tId;
                 result.incidenciaCubierta = tipo;

@@ -164,6 +164,7 @@
             <div class="brand-text">
                 <span>TurnosWeb</span>
                 <strong>Panel Admin</strong>
+                <span id="sidebar-panel-version" style="margin-top:5px; letter-spacing:0.03em; text-transform:none;" aria-label="Versión del panel">Versión: —</span>
             </div>
         </div>
 
@@ -814,15 +815,18 @@
     <script src="data/v9_excel_order_map.js?v=14.100"></script>
     <script src="localforage.js"></script>
     <script src="supabase-dao.js?v=14.101"></script>
-    <script src="turnos-rules.js?v=14.100"></script>
-    <script src="shift-resolver.js?v=14.100"></script>
+    <script src="turnos-rules.js?v=14.101"></script>
+    <script src="shift-resolver.js?v=14.101"></script>
     <script src="publication-snapshot.js?v=14.100"></script>
     <script src="turnos-engine.js?v=14.100"></script>
     <script src="excel-loader.js?v=14.100"></script>
     <script src="cambios-module.js?v=14.100"></script>
     <script src="js/reassignment-module.js"></script>
     <script src="js/weekly-vacancy.js?v=14.100"></script>
-    <script src="admin.js?v=14.100"></script>
+    <script src="admin.js?v=14.101"></script>
+    <script>
+        document.getElementById('sidebar-panel-version').textContent = 'Versión: ' + (window.getAdminPanelVersion?.() || 'no disponible');
+    </script>
     <script src="js/annual-publication.js?v=14.100"></script>
     <script src="js/hide-publication.js?v=14.100"></script>
     <script src="bajas-module.js?v=14.100"></script>

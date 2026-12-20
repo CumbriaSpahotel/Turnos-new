@@ -79,6 +79,7 @@
         if (upperType.startsWith('VAC')) return 'v';
         if (upperType.startsWith('BAJA') || upperType.startsWith('IT') || upperType === 'BM') return 'b';
         if (upperType.startsWith('PERM')) return 'perm';
+        if (upperType === 'OTRO') return 'otro';
 
         if (text.startsWith('vac') || text.includes('vacaciones')) return 'v';
         if (text.startsWith('baja') || text.includes('baja')) return 'b';
@@ -182,6 +183,7 @@
             mobileClass: 'perm',
             adminStyle: 'background:#fdf4ff; color:#701a75; border:1px solid #f5d0fe;'
         },
+        otro: { label: 'Otra ausencia', icon: '', publicClass: 'v-permiso', mobileClass: 'perm', adminStyle: 'background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;' },
         ct: {
             label: 'Cambio',
             icon: '\u{1F504}',
