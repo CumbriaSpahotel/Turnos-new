@@ -3774,6 +3774,7 @@ window.employeeShiftLabel = (item) => {
     if (item.incidencia === 'VAC') return 'Vacaciones';
     if (item.incidencia === 'BAJA') return 'Baja';
     if (item.incidencia === 'PERM') return 'Permiso';
+    if (item.incidencia === 'OTRO') return 'Otra ausencia';
     const raw = item.turno || item.turnoBase || item.turno_base || '';
     if (!raw) return '&mdash;';
     const key = window.normalizePreviewTurno ? window.normalizePreviewTurno(raw) : String(raw).toUpperCase();
@@ -10324,6 +10325,7 @@ window.employeeProfileEventLabel = (ev) => {
     if (tipo === 'VAC') return 'Vacaciones';
     if (tipo === 'BAJA' || tipo === 'IT') return 'Baja / IT';
     if (tipo === 'PERM' || tipo === 'PERMISO') return 'Permiso';
+    if (tipo === 'OTRO') return 'Otra ausencia';
     if (tipo === 'CAMBIO_TURNO' || tipo === 'CAMBIO') return 'Cambio de turno';
     if (tipo === 'INTERCAMBIO_TURNO' || tipo === 'INTERCAMBIO') return 'Intercambio';
     if (/REFUERZO/.test(tipo)) return 'Refuerzo';
@@ -10359,6 +10361,7 @@ window.employeeProfileDateRangeLabel = (start, end) => {
 
 window.employeeProfileShiftCodeMeta = (value) => {
     const raw = String(value || '').trim();
+    if (/^(OTRO|OTRA AUSENCIA)$/i.test(raw)) return { code: 'OTRO', cls: 'event', label: 'Otra ausencia' };
     const code = window.normalizePreviewTurno ? window.normalizePreviewTurno(raw) : raw.toUpperCase();
     if (code === 'M') return { code: 'M', cls: 'm', label: 'Mañana' };
     if (code === 'T') return { code: 'T', cls: 't', label: 'Tarde' };
@@ -10606,7 +10609,7 @@ window.buildEmployeeProfileModel = (empId, refISO) => {
 
         eventos.forEach(ev => {
             const tipo = window.normalizeTipo ? window.normalizeTipo(ev.tipo) : String(ev.tipo || '').toUpperCase();
-            if (!['VAC', 'BAJA', 'IT', 'PERM', 'PERMISO', 'FORMACION'].includes(tipo)) return;
+            if (!['VAC', 'BAJA', 'IT', 'PERM', 'PERMISO', 'FORMACION'].includes(tipo) && !window.isOtraAusencia?.(ev)) return;
             if ((window.normalizeEstado ? window.normalizeEstado(ev.estado) : String(ev.estado || '').toLowerCase()) === 'anulado') return;
 
             const sustitutoRaw = ev.empleado_destino_id || ev.sustituto_id || ev.sustituto || ev.payload?.empleado_destino_id || ev.payload?.sustituto_id || ev.payload?.sustituto || ev.payload?.sustituto_nombre;
@@ -10789,7 +10792,7 @@ window.buildEmployeeProfileModel = (empId, refISO) => {
     const yearGroupedVacs = dedupeVacationPeriods(yearGroupedEvents.filter(isVacationEvent));
     const groupedVacs = dedupeVacationPeriods(periodGroupedEvents.filter(isVacationEvent));
     const isLeavePermissionEvent = ev => {
-        if (!/BAJA|IT|PERM|PERMISO/i.test(String(ev.tipo || ''))) return false;
+        if (!/BAJA|IT|PERM|PERMISO/i.test(String(ev.tipo || '')) && !window.isOtraAusencia?.(ev)) return false;
         if (typeof window.isTitularOfAbsence === 'function') {
             return window.isTitularOfAbsence(ev, emp.id);
         }
